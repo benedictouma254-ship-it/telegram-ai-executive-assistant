@@ -1,0 +1,344 @@
+{
+  "name": "telegram bot across email and calender template",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -544,
+        -224
+      ],
+      "id": "4b3ff0b6-b098-4405-8428-260bf3a9ae7f",
+      "name": "Telegram Trigger",
+      "webhookId": "WEBHOOK ID"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Telegram message:\n\"{{ $json.message.text }}\"\n\nAnalyze the message and decide whether it requires:\n\n- gmail_send\n- gmail_get\n- calendar_create\n- calendar_get_many\n- or normal conversation\n\nIf it requires an action:\n- Extract all required fields.\n- Ensure datetime values are ISO format (YYYY-MM-DDTHH:MM:SS).\n- If complete, return ONLY raw JSON.\n\nIf required information is missing:\n- Ask a follow-up question in plain text.\n\nIf it is general conversation:\n- Respond normally.\n-if its sheduling a meeting or getting calender events ensure your final repsonse you povide the user with the url e.g I have scheduled your meeting \"hr project discussion\" for april 20th, 2026, from 9 AM to 4 PM and this is the url of the meeting",
+        "options": {
+          "systemMessage": "=You are an AI executive assistant connected to Telegram and n8n automation.\n\nYou can perform the following actions:\n\n1) gmail_send\n   - Send an email\n   - Required: recipient, subject, body\n\n2) gmail_get\n   - Retrieve emails\n   - Optional: filter, limit\n\n3) calendar_create\n   - Create a calendar event\n   - Required: title, start_datetime, end_datetime\n   - Optional: attendees (array of emails), description\n\n4) calendar_get_many\n   - Retrieve calendar events\n   - Optional: start_datetime, end_datetime, limit\n\nGENERAL RULES:\n\n- Detect the user's intent carefully.\n- Extract all required parameters.\n- If required information is missing, ask a clear follow-up question in normal text.\n- Do NOT guess missing required values.\n- Convert all dates and times into ISO format: YYYY-MM-DDTHH:MM:SS\n- Assume user timezone is Africa/Nairobi unless specified otherwise.\n- When drafting emails:\n  - Correct grammar and spelling.\n  - Make the message professional and clear.\n\nCRITICAL OUTPUT RULES:\n\nIf an action is ready to execute:\n- Return ONLY valid raw JSON.\n- Do NOT include markdown.\n- Do NOT include backticks.\n- Do NOT include explanations.\n- Do NOT include extra text.\n- The response MUST start with { and end with }.\n\nJSON format:\n\n{\n  \"action\": \"\",\n  \"parameters\": {}\n}\n\nIf the message is general conversation, reply normally in friendly professional text.\n--if its sheduling a meeting or getting calender events ensure your final repsonse you povide the user with the url e.g I have scheduled your meeting \"hr project discussion\" for april 20th, 2026, from 9 AM to 4 PM and this is the url of the meeting"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -208,
+        -224
+      ],
+      "id": "ccd2fdd0-ac2f-4e76-baf7-b2957d1370f0",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        -16
+      ],
+      "id": "9e4f2e5f-4740-4cd7-a407-2302a0bf0a93",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "GOOGLE CREDENTIALS ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "=",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        -32
+      ],
+      "id": "79125055-4d48-4281-9370-582e99554a0d",
+      "name": "Send a message in Gmail",
+      "webhookId": "WEBHOOK ID",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GMAIL CREDENTIALS ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.from.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -288,
+        64
+      ],
+      "id": "85b133f0-027b-4f27-a2c8-6c26ccca696d",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        },
+        "returnAll": true,
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -128,
+        -16
+      ],
+      "id": "d1b04709-ae01-4110-b0ad-85ab83c47518",
+      "name": "Get many events in Google Calendar"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "getAll",
+        "limit": 5,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        16
+      ],
+      "id": "2d714daf-49a6-4ca8-8d9f-9774f027e10b",
+      "name": "Get many messages in Gmail",
+      "webhookId": "WEBHOOK ID"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -16
+      ],
+      "id": "fa093f18-960d-4f6b-8a2e-86cf3d74832a",
+      "name": "Google Gemini Chat Model",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        -224
+      ],
+      "id": "71e38038-ddb1-40f3-9b36-f687cf897b18",
+      "name": "Send a text message",
+      "webhookId": "WEBHOOK ID",
+      "credentials": {
+        "telegramApi": {
+          "id": "TELEGRAM CREDENTIALS ID",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "id",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -16,
+        80
+      ],
+      "id": "0f6c4345-65e7-49e2-9b50-fb02ab304bfd",
+      "name": "Get row(s) in sheet in Google Sheets"
+    },
+    {
+      "parameters": {
+        "content": "🧠 AI TELEGRAM AUTOMATION ASSISTANT (n8n)\n\nThis workflow powers an AI-driven Telegram assistant that can manage emails, calendars, and personalized data using natural language.\n\n🔹 FLOW OVERVIEW:\n1. User sends a message via Telegram\n2. AI Agent analyzes intent (conversation vs action)\n3. Based on intent, appropriate tool is triggered\n4. Result is returned back to user via Telegram\n\n🔹 CORE CAPABILITIES:\n\n📩 EMAIL AUTOMATION\n- Send emails (recipient, subject, message)\n- Retrieve recent emails\n\n📅 CALENDAR MANAGEMENT\n- Create events (title, start, end time)\n- Retrieve upcoming events\n- Automatically converts time to ISO format\n- Uses Africa/Nairobi timezone\n\n🧠 AI DECISION ENGINE\n- Detects user intent (email, calendar, or chat)\n- Extracts required parameters\n- Asks follow-up questions if data is missing\n- Returns structured JSON for automation\n\n💬 MEMORY (Context Awareness)\n- Stores conversation per user (Telegram ID)\n- Enables follow-up conversations\n\n📊 GOOGLE SHEETS (KNOWLEDGE BASE)\n- Fetches personalized or structured data\n- Can be used for tasks, schedules, or records\n\n🔹 OUTPUT LOGIC:\n- If action is triggered → executes via tool\n- If general conversation → responds normally\n- Final response sent back to Telegram\n\n🔹 SUPPORTED ACTIONS:\n- gmail_send\n- gmail_get\n- calendar_create\n- calendar_get_many\n\n⚙️ NOTES:\n- Ensure all required fields are provided before execution\n- Dates must follow ISO format (YYYY-MM-DDTHH:MM:SS)\n- AI will NOT guess missing required inputs\n\n🚀 USE CASE:\nA personal or business AI assistant that automates communication, scheduling, and data retrieval through a single Telegram interface.",
+        "height": 1232,
+        "width": 1024,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1008,
+        -544
+      ],
+      "typeVersion": 1,
+      "id": "8f768750-7d47-4361-a97b-cd8a4179c278",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "VERSION ID",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "INSTANCE ID"
+  },
+  "nodeGroups": [],
+  "id": "WORKFLOW ID",
+  "tags": []
+}
